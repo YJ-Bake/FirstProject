@@ -1,0 +1,800 @@
+<!DOCTYPE html>
+<html lang="ko" class="h-full bg-slate-900">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>하루 루틴 - 월간 운동 플래너</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts Inter & Noto Sans KR -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Noto+Sans+KR:wght@300;400;500;700&display=swap" rel="stylesheet">
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <style>
+        body {
+            font-family: 'Inter', 'Noto Sans KR', sans-serif;
+        }
+        /* Custom scrollbar for beautiful UI */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #1e293b;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #475569;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #10b981;
+        }
+    </style>
+</head>
+<body class="h-full text-slate-100 flex flex-col justify-between antialiased">
+
+    <!-- 로그인 화면 -->
+    <div id="login-screen" class="fixed inset-0 z-50 flex items-center justify-center bg-slate-950 px-4 transition-all duration-300">
+        <div class="relative w-full max-w-md bg-slate-900 border border-slate-800 rounded-2xl p-8 shadow-2xl overflow-hidden">
+            <!-- Background Decorative Lights -->
+            <div class="absolute -top-10 -right-10 w-40 h-40 bg-emerald-500/10 rounded-full blur-2xl"></div>
+            <div class="absolute -bottom-10 -left-10 w-40 h-40 bg-blue-500/10 rounded-full blur-2xl"></div>
+            
+            <div class="text-center mb-8 relative z-10">
+                <div class="inline-flex items-center justify-center w-16 h-16 rounded-full bg-emerald-500/10 text-emerald-400 mb-4 border border-emerald-500/20">
+                    <i class="fa-solid fa-dumbbell text-2xl animate-pulse"></i>
+                </div>
+                <h1 class="text-2xl font-bold tracking-tight text-white">핏로그 멤버 로그인</h1>
+                <p class="text-slate-400 text-sm mt-1">오늘의 루틴을 완료하고 달력에 기록하세요</p>
+            </div>
+            
+            <!-- Login Error Toast inside panel -->
+            <div id="login-error" class="hidden mb-4 p-3 rounded-lg bg-red-500/10 border border-red-500/30 text-red-400 text-sm flex items-center gap-2">
+                <i class="fa-solid fa-circle-exclamation"></i>
+                <span>아이디 또는 비밀번호가 올바르지 않습니다.</span>
+            </div>
+
+            <!-- Credentials Hint Card -->
+            <div class="mb-6 p-3 bg-slate-800/50 border border-slate-700/50 rounded-lg text-xs text-slate-400">
+                <div class="flex items-center gap-1.5 font-semibold text-emerald-400 mb-1">
+                    <i class="fa-solid fa-circle-info"></i> 데모 로그인 정보
+                </div>
+                <p>아이디: <span class="text-white font-mono bg-slate-800 px-1 py-0.5 rounded">user</span> | 비밀번호: <span class="text-white font-mono bg-slate-800 px-1 py-0.5 rounded">userpass</span></p>
+            </div>
+
+            <form id="login-form" onsubmit="handleLogin(event)" class="space-y-4 relative z-10">
+                <div>
+                    <label for="username" class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1.5">사용자 ID</label>
+                    <div class="relative">
+                        <span class="absolute inset-y-0 left-0 flex items-center pl-3 text-slate-500">
+                            <i class="fa-solid fa-user text-sm"></i>
+                        </span>
+                        <input type="text" id="username" required
+                            class="w-full pl-10 pr-4 py-2.5 bg-slate-950 border border-slate-800 rounded-xl focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 outline-none transition text-white placeholder-slate-600 text-sm"
+                            placeholder="아이디를 입력하세요">
+                    </div>
+                </div>
+
+                <div>
+                    <label for="password" class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1.5">비밀번호</label>
+                    <div class="relative">
+                        <span class="absolute inset-y-0 left-0 flex items-center pl-3 text-slate-500">
+                            <i class="fa-solid fa-lock text-sm"></i>
+                        </span>
+                        <input type="password" id="password" required
+                            class="w-full pl-10 pr-10 py-2.5 bg-slate-950 border border-slate-800 rounded-xl focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 outline-none transition text-white placeholder-slate-600 text-sm"
+                            placeholder="••••••••">
+                        <button type="button" onclick="togglePasswordVisibility()" class="absolute inset-y-0 right-0 flex items-center pr-3 text-slate-500 hover:text-slate-300">
+                            <i id="password-toggle-icon" class="fa-solid fa-eye text-sm"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <button type="submit"
+                    class="w-full py-3 bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-400 hover:to-teal-500 text-white font-bold rounded-xl transition shadow-lg shadow-emerald-500/20 active:scale-[0.98]">
+                    로그인 하기
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- 메인 대시보드 애플리케이션 (기본 숨김) -->
+    <div id="app-screen" class="hidden flex-1 flex flex-col min-h-screen bg-slate-950">
+        <!-- 네비게이션 헤더 -->
+        <header class="bg-slate-900/80 backdrop-blur-md border-b border-slate-800 sticky top-0 z-40">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+                <!-- 로고 -->
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-emerald-400 to-teal-600 flex items-center justify-center text-white shadow-md shadow-emerald-500/15">
+                        <i class="fa-solid fa-calendar-check text-lg"></i>
+                    </div>
+                    <div>
+                        <h1 class="text-lg font-bold text-white tracking-tight flex items-center gap-2">
+                            FitDaily <span class="text-xs font-normal text-emerald-400 bg-emerald-400/10 px-2 py-0.5 rounded-full border border-emerald-500/10">멤버전용</span>
+                        </h1>
+                        <p class="text-[10px] text-slate-400">월간 루틴 달성 플래너</p>
+                    </div>
+                </div>
+
+                <!-- 사용자 제어 -->
+                <div class="flex items-center gap-3">
+                    <div class="hidden sm:flex flex-col text-right">
+                        <span class="text-sm font-semibold text-slate-200">헬스트레이너 님</span>
+                        <span class="text-xs text-emerald-400">일일 루틴 도전자</span>
+                    </div>
+                    <div class="w-[1px] h-6 bg-slate-800 hidden sm:block"></div>
+                    <button onclick="handleLogout()" 
+                        class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-red-500/10 hover:text-red-400 border border-slate-700 hover:border-red-500/20 text-xs font-semibold text-slate-300 transition flex items-center gap-2">
+                        <i class="fa-solid fa-right-from-bracket"></i>
+                        로그아웃
+                    </button>
+                </div>
+            </div>
+        </header>
+
+        <!-- 메인 콘텐츠 영역 -->
+        <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 flex flex-col gap-6">
+            
+            <!-- 상단 월 선택 컨트롤 & 종합 요약 -->
+            <div class="flex flex-col md:flex-row gap-4 items-center justify-between bg-slate-900 p-4 rounded-2xl border border-slate-800/80">
+                <!-- 월 스위처 -->
+                <div class="flex items-center gap-2">
+                    <button onclick="navigateMonth(-1)" class="w-10 h-10 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700/50 flex items-center justify-center transition active:scale-95">
+                        <i class="fa-solid fa-chevron-left"></i>
+                    </button>
+                    <div class="px-5 text-center">
+                        <h2 id="current-month-display" class="text-xl font-bold text-white tracking-wide">2026년 06월</h2>
+                        <span class="text-[11px] text-slate-400 uppercase tracking-widest font-mono">Monthly Exercise Tracker</span>
+                    </div>
+                    <button onclick="navigateMonth(1)" class="w-10 h-10 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700/50 flex items-center justify-center transition active:scale-95">
+                        <i class="fa-solid fa-chevron-right"></i>
+                    </button>
+                </div>
+
+                <!-- 퀵 매트릭 (종합 진행률) -->
+                <div class="w-full md:w-auto flex items-center gap-4 bg-slate-950/60 p-3 rounded-xl border border-slate-800/50 flex-1 md:max-w-md">
+                    <div class="relative w-12 h-12 flex items-center justify-center rounded-xl bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
+                        <i class="fa-solid fa-fire text-xl"></i>
+                    </div>
+                    <div class="flex-1">
+                        <div class="flex justify-between items-baseline mb-1">
+                            <span class="text-xs text-slate-400 font-medium">이번 달 종합 운동 달성률</span>
+                            <span id="monthly-average-percent" class="text-sm font-bold text-emerald-400 font-mono">0%</span>
+                        </div>
+                        <div class="w-full bg-slate-800 rounded-full h-2 overflow-hidden">
+                            <div id="monthly-progress-bar" class="bg-gradient-to-r from-emerald-500 to-teal-400 h-2 rounded-full transition-all duration-500" style="width: 0%"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 메인 대시보드 바디: 캘린더와 에디터 사이드바 구조 -->
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                
+                <!-- 왼쪽/가운데: 캘린더 패널 (2개 컬럼 차지) -->
+                <div class="lg:col-span-2 flex flex-col bg-slate-900 border border-slate-800/80 rounded-2xl overflow-hidden shadow-xl">
+                    <div class="p-5 border-b border-slate-800 bg-slate-900/50 flex items-center justify-between">
+                        <div class="flex items-center gap-2">
+                            <i class="fa-solid fa-calendar-days text-emerald-400"></i>
+                            <h3 class="font-bold text-white">운동 기록 달력</h3>
+                        </div>
+                        <span class="text-xs text-slate-400">날짜를 클릭하면 상세 입력이 가능합니다.</span>
+                    </div>
+
+                    <!-- 요일 헤더 -->
+                    <div class="grid grid-cols-7 gap-1 px-4 pt-4 text-center text-xs font-semibold text-slate-400">
+                        <div class="py-2 text-red-400">일</div>
+                        <div class="py-2">월</div>
+                        <div class="py-2">화</div>
+                        <div class="py-2">수</div>
+                        <div class="py-2">목</div>
+                        <div class="py-2">금</div>
+                        <div class="py-2 text-blue-400">토</div>
+                    </div>
+
+                    <!-- 캘린더 그리드 바디 -->
+                    <div id="calendar-days" class="grid grid-cols-7 gap-1.5 p-4 flex-1 min-h-[350px]">
+                        <!-- JS에서 동적으로 생성됩니다. -->
+                    </div>
+
+                    <!-- 하단 범례 표시 -->
+                    <div class="p-4 bg-slate-950/40 border-t border-slate-800/80 flex flex-wrap gap-4 text-xs text-slate-400 justify-center">
+                        <div class="flex items-center gap-1.5">
+                            <span class="w-2.5 h-2.5 rounded-full bg-blue-500 block"></span>
+                            <span>팔굽혀펴기</span>
+                        </div>
+                        <div class="flex items-center gap-1.5">
+                            <span class="w-2.5 h-2.5 rounded-full bg-amber-500 block"></span>
+                            <span>계단오르기</span>
+                        </div>
+                        <div class="flex items-center gap-1.5">
+                            <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 block"></span>
+                            <span>러닝 5km</span>
+                        </div>
+                        <div class="flex items-center gap-1.5">
+                            <span class="w-2.5 h-2.5 rounded-full bg-violet-500 block"></span>
+                            <span>스쿼트 50회</span>
+                        </div>
+                        <div class="w-[1px] h-3 bg-slate-800"></div>
+                        <div class="flex items-center gap-1.5">
+                            <span class="w-4 h-4 rounded bg-emerald-500/20 text-emerald-400 flex items-center justify-center text-[10px]"><i class="fa-solid fa-star"></i></span>
+                            <span>올클리어 (하루 4종 전원 완료)</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 오른쪽: 기록 에디터 및 개별 통계 (1개 컬럼 차지) -->
+                <div class="space-y-6">
+                    
+                    <!-- 1. 일일 체크리스트 에디터 -->
+                    <div class="bg-slate-900 border border-slate-800/80 rounded-2xl overflow-hidden shadow-xl relative">
+                        <!-- 선택 날짜 데코 -->
+                        <div class="absolute top-0 left-0 right-0 h-1.5 bg-gradient-to-r from-emerald-500 to-teal-500"></div>
+                        
+                        <div class="p-5 border-b border-slate-800/80 flex items-center justify-between mt-1">
+                            <div>
+                                <span class="text-[10px] text-emerald-400 font-bold uppercase tracking-wider">DAILY CHECK</span>
+                                <h3 id="editor-date-display" class="font-bold text-white text-lg">2026년 06월 11일</h3>
+                            </div>
+                            <span id="editor-day-badge" class="px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-500/10 text-emerald-400">오늘</span>
+                        </div>
+
+                        <div class="p-5 space-y-4">
+                            <p class="text-xs text-slate-400 mb-2">수행한 운동에 체크하세요. 기록은 즉시 적용됩니다.</p>
+                            
+                            <!-- 운동 1: 팔굽혀펴기 50회 -->
+                            <div onclick="toggleCheckFromRow('pushups')" class="group flex items-center justify-between p-3.5 bg-slate-950 hover:bg-slate-800 border border-slate-800 hover:border-blue-500/40 rounded-xl cursor-pointer transition">
+                                <div class="flex items-center gap-3">
+                                    <div class="w-10 h-10 rounded-lg bg-blue-500/10 text-blue-400 flex items-center justify-center font-bold">
+                                        <i class="fa-solid fa-person-running-rebel"></i>
+                                        <span class="text-xs">💪</span>
+                                    </div>
+                                    <div>
+                                        <p class="text-sm font-semibold text-slate-200">팔굽혀펴기 50회</p>
+                                        <span class="text-[10px] text-blue-400 font-semibold tracking-wide">상체 근력 강화</span>
+                                    </div>
+                                </div>
+                                <button id="chk-pushups" class="w-6 h-6 rounded-lg border-2 border-slate-700 flex items-center justify-center text-white transition group-hover:border-blue-500">
+                                    <i class="fa-solid fa-check text-xs hidden"></i>
+                                </button>
+                            </div>
+
+                            <!-- 운동 2: 계단오르기 -->
+                            <div onclick="toggleCheckFromRow('stairs')" class="group flex items-center justify-between p-3.5 bg-slate-950 hover:bg-slate-800 border border-slate-800 hover:border-amber-500/40 rounded-xl cursor-pointer transition">
+                                <div class="flex items-center gap-3">
+                                    <div class="w-10 h-10 rounded-lg bg-amber-500/10 text-amber-400 flex items-center justify-center font-bold">
+                                        <i class="fa-solid fa-stairs"></i>
+                                    </div>
+                                    <div>
+                                        <p class="text-sm font-semibold text-slate-200">계단오르기</p>
+                                        <span class="text-[10px] text-amber-400 font-semibold tracking-wide">하체 및 유산소</span>
+                                    </div>
+                                </div>
+                                <button id="chk-stairs" class="w-6 h-6 rounded-lg border-2 border-slate-700 flex items-center justify-center text-white transition group-hover:border-amber-500">
+                                    <i class="fa-solid fa-check text-xs hidden"></i>
+                                </button>
+                            </div>
+
+                            <!-- 운동 3: 러닝 5km -->
+                            <div onclick="toggleCheckFromRow('running')" class="group flex items-center justify-between p-3.5 bg-slate-950 hover:bg-slate-800 border border-slate-800 hover:border-emerald-500/40 rounded-xl cursor-pointer transition">
+                                <div class="flex items-center gap-3">
+                                    <div class="w-10 h-10 rounded-lg bg-emerald-500/10 text-emerald-400 flex items-center justify-center font-bold">
+                                        <i class="fa-solid fa-person-running"></i>
+                                    </div>
+                                    <div>
+                                        <p class="text-sm font-semibold text-slate-200">러닝 5km</p>
+                                        <span class="text-[10px] text-emerald-400 font-semibold tracking-wide">심폐 지구력 증가</span>
+                                    </div>
+                                </div>
+                                <button id="chk-running" class="w-6 h-6 rounded-lg border-2 border-slate-700 flex items-center justify-center text-white transition group-hover:border-emerald-500">
+                                    <i class="fa-solid fa-check text-xs hidden"></i>
+                                </button>
+                            </div>
+
+                            <!-- 운동 4: 스쿼트 50회 -->
+                            <div onclick="toggleCheckFromRow('squats')" class="group flex items-center justify-between p-3.5 bg-slate-950 hover:bg-slate-800 border border-slate-800 hover:border-violet-500/40 rounded-xl cursor-pointer transition">
+                                <div class="flex items-center gap-3">
+                                    <div class="w-10 h-10 rounded-lg bg-violet-500/10 text-violet-400 flex items-center justify-center font-bold">
+                                        <span class="text-xs">🦵</span>
+                                    </div>
+                                    <div>
+                                        <p class="text-sm font-semibold text-slate-200">스쿼트 50회</p>
+                                        <span class="text-[10px] text-violet-400 font-semibold tracking-wide">대퇴사두근 및 코어</span>
+                                    </div>
+                                </div>
+                                <button id="chk-squats" class="w-6 h-6 rounded-lg border-2 border-slate-700 flex items-center justify-center text-white transition group-hover:border-violet-500">
+                                    <i class="fa-solid fa-check text-xs hidden"></i>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 2. 월간 누적 현황 요약판 -->
+                    <div class="bg-slate-900 border border-slate-800/80 rounded-2xl p-5 shadow-xl space-y-4">
+                        <div class="flex items-center justify-between">
+                            <h4 class="font-bold text-white flex items-center gap-2">
+                                <i class="fa-solid fa-chart-line text-emerald-400"></i>
+                                이번 달 종목별 누적 횟수
+                            </h4>
+                            <span class="text-[10px] text-slate-400 uppercase font-mono">Total Stats</span>
+                        </div>
+
+                        <!-- 종목별 바 차트형 리스트 -->
+                        <div class="space-y-3">
+                            <!-- 팔굽혀펴기 누적 -->
+                            <div>
+                                <div class="flex justify-between text-xs mb-1">
+                                    <span class="text-slate-300">💪 팔굽혀펴기 50회</span>
+                                    <span class="font-semibold text-slate-100"><span id="stat-pushups-count">0</span>회 완료</span>
+                                </div>
+                                <div class="w-full h-1.5 bg-slate-950 rounded-full overflow-hidden">
+                                    <div id="stat-pushups-progress" class="h-full bg-blue-500 rounded-full transition-all duration-300" style="width: 0%"></div>
+                                </div>
+                            </div>
+
+                            <!-- 계단오르기 누적 -->
+                            <div>
+                                <div class="flex justify-between text-xs mb-1">
+                                    <span class="text-slate-300">🪜 계단오르기</span>
+                                    <span class="font-semibold text-slate-100"><span id="stat-stairs-count">0</span>회 완료</span>
+                                </div>
+                                <div class="w-full h-1.5 bg-slate-950 rounded-full overflow-hidden">
+                                    <div id="stat-stairs-progress" class="h-full bg-amber-500 rounded-full transition-all duration-300" style="width: 0%"></div>
+                                </div>
+                            </div>
+
+                            <!-- 러닝 5km 누적 -->
+                            <div>
+                                <div class="flex justify-between text-xs mb-1">
+                                    <span class="text-slate-300">🏃 러닝 5km</span>
+                                    <span class="font-semibold text-slate-100"><span id="stat-running-count">0</span>회 완료 (<span id="stat-running-km">0</span>km)</span>
+                                </div>
+                                <div class="w-full h-1.5 bg-slate-950 rounded-full overflow-hidden">
+                                    <div id="stat-running-progress" class="h-full bg-emerald-500 rounded-full transition-all duration-300" style="width: 0%"></div>
+                                </div>
+                            </div>
+
+                            <!-- 스쿼트 50회 누적 -->
+                            <div>
+                                <div class="flex justify-between text-xs mb-1">
+                                    <span class="text-slate-300">🦵 스쿼트 50회</span>
+                                    <span class="font-semibold text-slate-100"><span id="stat-squats-count">0</span>회 완료</span>
+                                </div>
+                                <div class="w-full h-1.5 bg-slate-950 rounded-full overflow-hidden">
+                                    <div id="stat-squats-progress" class="h-full bg-violet-500 rounded-full transition-all duration-300" style="width: 0%"></div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- 격려 메시지 박스 -->
+                        <div id="feedback-card" class="mt-4 p-3 rounded-xl bg-emerald-500/5 border border-emerald-500/10 text-xs text-emerald-400 flex items-start gap-2.5">
+                            <i class="fa-solid fa-quote-left mt-0.5 text-[10px]"></i>
+                            <span id="feedback-text">지속적인 운동이 완벽한 결과를 만들어 냅니다! 달력에 기록을 차근차근 추가해 보세요.</span>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </main>
+
+        <!-- 푸터 영역 -->
+        <footer class="bg-slate-950 border-t border-slate-900 py-6 mt-auto">
+            <div class="max-w-7xl mx-auto px-4 text-center text-xs text-slate-500">
+                <p>© 2026 FitDaily. All rights reserved.</p>
+                <p class="mt-1">인메모리 세션 기반 기록 보관 모드 (테스트용)</p>
+            </div>
+        </footer>
+    </div>
+
+    <!-- 자바스크립트 로직 -->
+    <script>
+        // 데모 데이터 (운동 기록 관리)
+        // 형식: { "YYYY-MM-DD": { pushups: true, stairs: false, running: true, squats: false } }
+        let workoutData = {
+            // 오늘의 날짜 기준 가이드성 샘플 데이터 미리 삽입 (동작 흐름 관찰용)
+            "2026-06-01": { pushups: true, stairs: true, running: true, squats: true },
+            "2026-06-03": { pushups: true, stairs: false, running: true, squats: false },
+            "2026-06-04": { pushups: false, stairs: true, running: false, squats: true },
+            "2026-06-08": { pushups: true, stairs: true, running: true, squats: false }
+        };
+
+        // 전역 상태 변수
+        let currentYear = 2026;
+        let currentMonth = 5; // 0-based index (5 = 6월)
+        let selectedDateStr = ""; // 현재 에디터에 올라온 날짜 ("YYYY-MM-DD")
+        let isLoggedIn = false;
+
+        // 동기 부여용 텍스트 어레이
+        const motivationalQuotes = [
+            "위대한 일은 한 번에 이루어지지 않으며, 작은 노력들의 연속으로 완성됩니다.",
+            "팔굽혀펴기 한 세트, 스쿼트 한 개가 내일의 단단한 기초가 됩니다.",
+            "달리기 힘든 날에는 걸으세요. 멈추지 않고 한 발자국 나아가는 것이 핵심입니다.",
+            "훌륭합니다! 오늘의 노력이 쌓여 건강한 내일을 구축하고 있습니다.",
+            "운동의 보상은 오직 정직한 땀으로만 얻을 수 있습니다. 화이팅!",
+            "건강한 신체는 건전한 정신이 깃드는 아름다운 사원과 같습니다."
+        ];
+
+        // 초기 시작
+        window.onload = function() {
+            // 오늘 날짜 구해서 초기값 설정
+            const today = new Date();
+            currentYear = today.getFullYear();
+            currentMonth = today.getMonth();
+            
+            // 오늘 날짜 포맷
+            selectedDateStr = formatDate(today);
+            
+            // 만약 디폴트 데이터가 비어있다면 오늘 날짜에 더미를 살짝 넣어줍니다.
+            if (!workoutData[selectedDateStr]) {
+                workoutData[selectedDateStr] = { pushups: true, stairs: true, running: false, squats: true };
+            }
+        };
+
+        // 날짜 객체를 YYYY-MM-DD 스트링으로 반환하는 헬퍼
+        function formatDate(dateObj) {
+            const y = dateObj.getFullYear();
+            const m = String(dateObj.getMonth() + 1).padStart(2, '0');
+            const d = String(dateObj.getDate()).padStart(2, '0');
+            return `${y}-${m}-${d}`;
+        }
+
+        // 로그인 처리 함수
+        function handleLogin(event) {
+            event.preventDefault();
+            const uInput = document.getElementById("username").value.trim();
+            const pInput = document.getElementById("password").value.trim();
+            const errorToast = document.getElementById("login-error");
+
+            if (uInput === "user" && pInput === "userpass") {
+                isLoggedIn = true;
+                errorToast.classList.add("hidden");
+                
+                // 로그인 화면 숨기기 애니메이션 처리
+                const loginScreen = document.getElementById("login-screen");
+                loginScreen.classList.add("opacity-0", "pointer-events-none");
+                
+                // 메인 앱 보여주기
+                document.getElementById("app-screen").classList.remove("hidden");
+                
+                // 앱 렌더링 시작
+                initApp();
+            } else {
+                errorToast.classList.remove("hidden");
+                // 애니메이션 효과 유도
+                errorToast.classList.add("animate-shake");
+                setTimeout(() => errorToast.classList.remove("animate-shake"), 500);
+            }
+        }
+
+        // 비밀번호 보이기/숨기기 토글
+        function togglePasswordVisibility() {
+            const passwordInput = document.getElementById("password");
+            const toggleIcon = document.getElementById("password-toggle-icon");
+            if (passwordInput.type === "password") {
+                passwordInput.type = "text";
+                toggleIcon.classList.remove("fa-eye");
+                toggleIcon.classList.add("fa-eye-slash");
+            } else {
+                passwordInput.type = "password";
+                toggleIcon.classList.remove("fa-eye-slash");
+                toggleIcon.classList.add("fa-eye");
+            }
+        }
+
+        // 로그아웃 처리 함수
+        function handleLogout() {
+            isLoggedIn = false;
+            // 인풋 클리어
+            document.getElementById("username").value = "";
+            document.getElementById("password").value = "";
+            
+            // 화면 스위칭
+            const loginScreen = document.getElementById("login-screen");
+            loginScreen.classList.remove("opacity-0", "pointer-events-none");
+            document.getElementById("app-screen").classList.add("hidden");
+        }
+
+        // 앱 초기 로드 및 렌더링 트리거
+        function initApp() {
+            updateMonthHeader();
+            renderCalendar();
+            renderDailyEditor();
+            updateMonthlyStats();
+        }
+
+        // 월 헤더 업데이트
+        function updateMonthHeader() {
+            const monthDisplay = document.getElementById("current-month-display");
+            monthDisplay.innerText = `${currentYear}년 ${String(currentMonth + 1).padStart(2, '0')}월`;
+        }
+
+        // 월 이전/다음 이동
+        function navigateMonth(direction) {
+            currentMonth += direction;
+            if (currentMonth > 11) {
+                currentMonth = 0;
+                currentYear += 1;
+            } else if (currentMonth < 0) {
+                currentMonth = 11;
+                currentYear -= 1;
+            }
+            updateMonthHeader();
+            renderCalendar();
+            updateMonthlyStats();
+        }
+
+        // 달력 렌더링 메인 함수
+        function renderCalendar() {
+            const calendarDaysGrid = document.getElementById("calendar-days");
+            calendarDaysGrid.innerHTML = "";
+
+            // 이번 달 첫째 날 구하기
+            const firstDayOfMonth = new Date(currentYear, currentMonth, 1);
+            const startDayOfWeek = firstDayOfMonth.getDay(); // 0(일) ~ 6(토)
+            
+            // 이번 달 총 일수 구하기
+            const totalDaysInMonth = new Date(currentYear, currentMonth + 1, 0).getDate();
+
+            // 이전 달의 남은 공백 칸 그리기
+            for (let i = 0; i < startDayOfWeek; i++) {
+                const blankCell = document.createElement("div");
+                blankCell.className = "bg-slate-950/20 border border-slate-900/30 rounded-xl min-h-[64px] sm:min-h-[80px]";
+                calendarDaysGrid.appendChild(blankCell);
+            }
+
+            const todayStr = formatDate(new Date());
+
+            // 이번 달 날짜 그리기
+            for (let day = 1; day <= totalDaysInMonth; day++) {
+                const dateObj = new Date(currentYear, currentMonth, day);
+                const dateStr = formatDate(dateObj);
+                
+                // 이 날짜의 운동 데이터 조회 (없으면 기본값)
+                const record = workoutData[dateStr] || { pushups: false, stairs: false, running: false, squats: false };
+                
+                // 완료 개수 계산
+                let completedCount = 0;
+                if (record.pushups) completedCount++;
+                if (record.stairs) completedCount++;
+                if (record.running) completedCount++;
+                if (record.squats) completedCount++;
+
+                // 카드 엘리먼트 생성
+                const dayCard = document.createElement("div");
+                
+                // 요일별 글자 색 및 활성 상태 스타일링
+                const dayOfWeek = dateObj.getDay();
+                let dayColorClass = "text-slate-300";
+                if (dayOfWeek === 0) dayColorClass = "text-red-400"; // 일요일
+                if (dayOfWeek === 6) dayColorClass = "text-blue-400"; // 토요일
+
+                // 선택된 날짜 여부 구별
+                const isSelected = (dateStr === selectedDateStr);
+                const isToday = (dateStr === todayStr);
+
+                // 스타일 바인딩 클래스 목록
+                let cardStyle = "relative flex flex-col justify-between p-2 bg-slate-900 border transition-all rounded-xl cursor-pointer hover:border-emerald-500/50 min-h-[68px] sm:min-h-[84px] select-none ";
+                if (isSelected) {
+                    cardStyle += "border-emerald-500 ring-2 ring-emerald-500/20 shadow-emerald-500/10 ";
+                } else {
+                    cardStyle += "border-slate-800 hover:bg-slate-800/40 ";
+                }
+
+                // 템플릿 제작
+                dayCard.className = cardStyle;
+                dayCard.setAttribute("onclick", `selectDate('${dateStr}')`);
+
+                // 내부 컨텐츠 (날짜 숫자 + 가속 배지 + 도트 표시)
+                let interiorHTML = `
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs sm:text-sm font-bold ${dayColorClass}">${day}</span>
+                `;
+
+                // 오늘 표시 배지 혹은 올클리어 별표 배지
+                if (completedCount === 4) {
+                    interiorHTML += `<span class="text-[10px] text-yellow-400" title="올클리어!"><i class="fa-solid fa-star"></i></span>`;
+                } else if (isToday) {
+                    interiorHTML += `<span class="text-[8px] bg-emerald-500/20 text-emerald-400 px-1 py-0.2 rounded font-semibold scale-90 sm:scale-100">TODAY</span>`;
+                }
+
+                interiorHTML += `</div>`;
+
+                // 운동 점 표기 (작은 컬러 서클 가시화)
+                interiorHTML += `<div class="mt-2 flex flex-wrap gap-1 items-center justify-start min-h-[8px]">`;
+                if (record.pushups) {
+                    interiorHTML += `<span class="w-1.5 h-1.5 sm:w-2 sm:h-2 rounded-full bg-blue-500" title="팔굽혀펴기"></span>`;
+                }
+                if (record.stairs) {
+                    interiorHTML += `<span class="w-1.5 h-1.5 sm:w-2 sm:h-2 rounded-full bg-amber-500" title="계단오르기"></span>`;
+                }
+                if (record.running) {
+                    interiorHTML += `<span class="w-1.5 h-1.5 sm:w-2 sm:h-2 rounded-full bg-emerald-500" title="러닝 5km"></span>`;
+                }
+                if (record.squats) {
+                    interiorHTML += `<span class="w-1.5 h-1.5 sm:w-2 sm:h-2 rounded-full bg-violet-500" title="스쿼트 50회"></span>`;
+                }
+                
+                // 운동이 전혀 완료되지 않은 날의 기본 보조 가이드
+                if (completedCount === 0) {
+                    interiorHTML += `<span class="text-[9px] text-slate-600 font-mono tracking-tighter leading-none">-</span>`;
+                }
+
+                interiorHTML += `</div>`;
+                
+                // 완료율 프로그레스 미니 바 (시각화 완성도 극대화)
+                if (completedCount > 0) {
+                    const progressPercent = (completedCount / 4) * 100;
+                    let progressColor = "bg-slate-700";
+                    if (progressPercent === 100) progressColor = "bg-gradient-to-r from-yellow-400 to-amber-500";
+                    else if (progressPercent >= 50) progressColor = "bg-emerald-500";
+                    else progressColor = "bg-teal-500/60";
+
+                    interiorHTML += `
+                        <div class="w-full bg-slate-800/80 h-1 mt-1.5 rounded-full overflow-hidden">
+                            <div class="${progressColor} h-1 transition-all" style="width: ${progressPercent}%"></div>
+                        </div>
+                    `;
+                }
+
+                dayCard.innerHTML = interiorHTML;
+                calendarDaysGrid.appendChild(dayCard);
+            }
+        }
+
+        // 특정 날짜를 클릭했을 때 호출
+        function selectDate(dateStr) {
+            selectedDateStr = dateStr;
+            renderCalendar(); // 선택 윤곽 보정 위해 리렌더링
+            renderDailyEditor();
+        }
+
+        // 일간 기록 에디터 컴포넌트 데이터 반영
+        function renderDailyEditor() {
+            // 날짜 표기 가독성 가공
+            const [y, m, d] = selectedDateStr.split("-").map(Number);
+            
+            // 한글 요일 계산
+            const daysOfWeekKR = ["일요일", "월요일", "화요일", "수요일", "목요일", "금요일", "토요일"];
+            const dateObj = new Date(y, m - 1, d);
+            const dayKR = daysOfWeekKR[dateObj.getDay()];
+
+            document.getElementById("editor-date-display").innerText = `${y}년 ${String(m).padStart(2, '0')}월 ${String(d).padStart(2, '0')}일 (${dayKR})`;
+
+            // 오늘 날짜 여부 뱃지 처리
+            const todayStr = formatDate(new Date());
+            const editorBadge = document.getElementById("editor-day-badge");
+            if (selectedDateStr === todayStr) {
+                editorBadge.innerText = "오늘";
+                editorBadge.className = "px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-500/10 text-emerald-400";
+            } else {
+                editorBadge.innerText = "기록일";
+                editorBadge.className = "px-2.5 py-1 rounded-full text-xs font-semibold bg-slate-800 text-slate-400";
+            }
+
+            // 체크 상태 동기화
+            const record = workoutData[selectedDateStr] || { pushups: false, stairs: false, running: false, squats: false };
+            
+            updateCheckboxUI('pushups', record.pushups);
+            updateCheckboxUI('stairs', record.stairs);
+            updateCheckboxUI('running', record.running);
+            updateCheckboxUI('squats', record.squats);
+        }
+
+        // 운동 체크박스 체크 형태 업데이트 헬퍼
+        function updateCheckboxUI(key, isChecked) {
+            const btn = document.getElementById(`chk-${key}`);
+            const checkIcon = btn.querySelector("i");
+            
+            // 테두리 및 배경색 처리 분기
+            const colorMapping = {
+                pushups: { activeBg: 'bg-blue-600', activeBorder: 'border-blue-600', hoverBorder: 'group-hover:border-blue-500' },
+                stairs: { activeBg: 'bg-amber-600', activeBorder: 'border-amber-600', hoverBorder: 'group-hover:border-amber-500' },
+                running: { activeBg: 'bg-emerald-600', activeBorder: 'border-emerald-600', hoverBorder: 'group-hover:border-emerald-500' },
+                squats: { activeBg: 'bg-violet-600', activeBorder: 'border-violet-600', hoverBorder: 'group-hover:border-violet-500' }
+            };
+
+            const theme = colorMapping[key];
+
+            if (isChecked) {
+                btn.className = `w-6 h-6 rounded-lg text-white flex items-center justify-center transition border-2 ${theme.activeBg} ${theme.activeBorder}`;
+                checkIcon.classList.remove("hidden");
+            } else {
+                btn.className = `w-6 h-6 rounded-lg border-2 border-slate-700 flex items-center justify-center text-white transition ${theme.hoverBorder}`;
+                checkIcon.classList.add("hidden");
+            }
+        }
+
+        // 체크박스 클릭 혹은 리스트 행 클릭 시 변경 감지 및 데이터 갱신
+        function toggleCheckFromRow(key) {
+            if (!workoutData[selectedDateStr]) {
+                workoutData[selectedDateStr] = { pushups: false, stairs: false, running: false, squats: false };
+            }
+
+            // 상태 역전
+            workoutData[selectedDateStr][key] = !workoutData[selectedDateStr][key];
+            
+            // UI 반영
+            const isChecked = workoutData[selectedDateStr][key];
+            updateCheckboxUI(key, isChecked);
+            
+            // 캘린더 도트 업데이트 및 월 전체 수치 동기화
+            renderCalendar();
+            updateMonthlyStats();
+        }
+
+        // 이번 달 기준 누적 통계 계산
+        function updateMonthlyStats() {
+            let totalPushups = 0;
+            let totalStairs = 0;
+            let totalRunning = 0;
+            let totalSquats = 0;
+
+            // 월 누적 계산을 위한 일자 필터링
+            const yearStr = String(currentYear);
+            const monthStr = String(currentMonth + 1).padStart(2, '0');
+            const prefix = `${yearStr}-${monthStr}`;
+
+            let daysInThisMonthRecorded = 0;
+            let totalPossibleTasks = 0;
+            let completedTasksCount = 0;
+
+            // 전체 일 수 기준 캘린더 생성 대상 수량 산출
+            const totalDaysInMonth = new Date(currentYear, currentMonth + 1, 0).getDate();
+            totalPossibleTasks = totalDaysInMonth * 4; // 하루에 4개의 종목
+
+            // 수집된 데이터를 순회하며 해당하는 연월의 수량 취합
+            for (const [dateKey, log] of Object.entries(workoutData)) {
+                if (dateKey.startsWith(prefix)) {
+                    if (log.pushups) { totalPushups++; completedTasksCount++; }
+                    if (log.stairs) { totalStairs++; completedTasksCount++; }
+                    if (log.running) { totalRunning++; completedTasksCount++; }
+                    if (log.squats) { totalSquats++; completedTasksCount++; }
+                    daysInThisMonthRecorded++;
+                }
+            }
+
+            // 개별 카운트 UI 업데이트
+            document.getElementById("stat-pushups-count").innerText = totalPushups;
+            document.getElementById("stat-stairs-count").innerText = totalStairs;
+            document.getElementById("stat-running-count").innerText = totalRunning;
+            document.getElementById("stat-running-km").innerText = (totalRunning * 5).toFixed(0); // 러닝 5km 단위 환산
+            document.getElementById("stat-squats-count").innerText = totalSquats;
+
+            // 최대치 기준 프로그레스 비율 연산 (최대 기준은 한달 30일 상정 혹은 월 최대 일수)
+            const targetDaysMax = totalDaysInMonth; // 이번달 총 일수 목표
+            
+            const pushupPercent = Math.min((totalPushups / targetDaysMax) * 100, 100);
+            const stairsPercent = Math.min((totalStairs / targetDaysMax) * 100, 100);
+            const runningPercent = Math.min((totalRunning / targetDaysMax) * 100, 100);
+            const squatsPercent = Math.min((totalSquats / targetDaysMax) * 100, 100);
+
+            // 게이지 바 애니메이션 업데이트
+            document.getElementById("stat-pushups-progress").style.width = `${pushupPercent}%`;
+            document.getElementById("stat-stairs-progress").style.width = `${stairsPercent}%`;
+            document.getElementById("stat-running-progress").style.width = `${runningPercent}%`;
+            document.getElementById("stat-squats-progress").style.width = `${squatsPercent}%`;
+
+            // 이번 달 종합 성취율 퍼센티지 연산
+            const totalCompletionRatio = totalPossibleTasks > 0 ? Math.round((completedTasksCount / totalPossibleTasks) * 100) : 0;
+            
+            document.getElementById("monthly-average-percent").innerText = `${totalCompletionRatio}%`;
+            document.getElementById("monthly-progress-bar").style.width = `${totalCompletionRatio}%`;
+
+            // 성취 지표에 기반한 맞춤 피드백 메시지 구성
+            const feedbackText = document.getElementById("feedback-text");
+            if (completedTasksCount === 0) {
+                feedbackText.innerText = "아직 기록된 운동이 없습니다. 오늘 하루 체크리스트부터 활기차게 시작해 보세요!";
+            } else if (totalCompletionRatio < 20) {
+                feedbackText.innerText = "몸을 깨우기 좋은 타이밍입니다! 첫 걸음이 가장 큰 변화의 시작입니다.";
+            } else if (totalCompletionRatio < 50) {
+                feedbackText.innerText = `${totalCompletionRatio}% 달성 중! 벌써 절반 가까이 해냈습니다. 꾸준함이 무기입니다!`;
+            } else if (totalCompletionRatio < 80) {
+                feedbackText.innerText = `대단합니다! 체력 증진이 눈에 보입니다. 조금만 더 달리면 이번 달 우수 피트니스 왕입니다.`;
+            } else {
+                feedbackText.innerText = `압도적인 성취! 완벽에 가까운 습관이 몸에 배셨군요! 자신을 마음껏 칭찬해 주세요!`;
+            }
+        }
+    </script>
+</body>
+</html>
